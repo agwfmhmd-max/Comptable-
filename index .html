@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>تطبيق المحاسبة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Libraries for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root{--bg:#e6f7fb;--card:#ffffff;--accent:#0b86c9;--accent-2:#07a;--muted:#6b7785}
+    html,body{height:100%;margin:0;font-family: 'Cairo', Tahoma, sans-serif;background:linear-gradient(180deg,#0ea5c9,#0aa);color:#023047}
+    .app{max-width:900px;margin:16px auto;background:var(--bg);min-height:100vh;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.08);overflow:hidden}
+    header{background:linear-gradient(90deg,#0ea5c9,#0aa);padding:20px;color:#fff;display:flex;align-items:center;justify-content:space-between}
+    .brand{font-size:28px;font-weight:700}
+    .user{display:flex;align-items:center;gap:12px}
+    .circle{background:rgba(255,255,255,.12);padding:10px;border-radius:50%;min-width:64px;text-align:center}
+    main{padding:18px}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+    .card{background:var(--card);padding:22px;border-radius:14px;box-shadow:0 6px 18px rgba(2,16,36,.06);text-align:center;cursor:pointer}
+    .card .emoji{font-size:36px;margin-bottom:8px}
+    .copyright{padding:14px;text-align:center;color:var(--muted)}
+    /* modal */
+    .modal-back{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:50}
+    .modal{background:#fff;padding:18px;border-radius:10px;width:92%;max-width:820px;direction:inherit}
+    label{display:block;margin-bottom:6px;font-size:14px}
+    input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #e6eef2;margin-bottom:10px;font-family:'Cairo'}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:center}
+    .small{font-size:13px;color:#6b7785}
+    .row{display:flex;gap:8px}
+    .row > *{flex:1}
+    button{background:var(--accent);color:#fff;border:0;padding:10px 12px;border-radius:8px;cursor:pointer;font-family:'Cairo'}
+    .btn-secondary{background:#f3f6f7;color:#023047}
+    .flex-center{display:flex;align-items:center;gap:12px}
+    @media (max-width:600px){.grid{grid-template-columns:1fr} .row{flex-direction:column}}
+    /* login + welcome */
+    .screen-center{min-height:calc(100vh - 40px);display:flex;align-items:center;justify-content:center}
+    .panel{background:#fff;padding:28px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);width:92%;max-width:480px;text-align:center}
+    .panel h2{margin:8px 0 18px;color:var(--accent)}
+    .input{width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid #e6eef2;font-family:'Cairo'}
+    .primary{background:var(--accent);color:#fff;padding:10px;border-radius:8px;border:0;cursor:pointer;width:100%}
+    .muted{color:#6b7785;font-size:13px;margin-top:10px}
+    
+    /* New styles for invoice */
+    .invoice-page {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 20mm;
+      margin: 0 auto;
+      background: white;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      box-sizing: border-box;
+    }
+    
+    .invoice-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+    
+    .company-info {
+      text-align: right;
+    }
+    
+    .invoice-info {
+      text-align: left;
+      border-left: 2px solid #0ea5c9;
+      padding-left: 10px;
+    }
+    
+    .invoice-id {
+      font-size: 18px;
+      font-weight: bold;
+      color: #0b86c9;
+    }
+    
+    .invoice-title {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      margin: 30px 0;
+      color: #0b86c9;
+    }
+    
+    .invoice-details {
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+    }
+    
+    .client-info {
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 8px;
+      width: 65%;
+    }
+    
+    .client-title {
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #0b86c9;
+    }
+    
+    .invoice-dates {
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 8px;
+      width: 30%;
+    }
+    
+    .invoice-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+    
+    .invoice-table th {
+      background: #0ea5c9;
+      color: white;
+      padding: 10px;
+      text-align: center;
+    }
+    
+    .invoice-table td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+    
+    .totals-section {
+      margin-top: 20px;
+      padding: 10px;
+      background: #f0f8ff;
+      border-radius: 5px;
+    }
+    
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 0;
+    }
+    
+    .totals-label {
+      font-weight: bold;
+    }
+    
+    .footer {
+      margin-top: 40px;
+      text-align: center;
+      color: #666;
+    }
+    
+    .signature-section {
+      margin-top: 50px;
+      display: flex;
+      justify-content: space-between;
+      padding-top: 20px;
+      border-top: 1px solid #ddd;
+    }
+    
+    .signature-box {
+      width: 45%;
+      text-align: center;
+    }
+    
+    .currency-text {
+      font-size: 14px;
+      color: #333;
+      text-align: center;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="screen-center">
+    <div class="panel">
+      <h2>تسجيل الدخول</h2>
+      <input id="codeInput" class="input" placeholder="رمز التفعيل" />
+      <input id="companyInput" class="input" placeholder="اسم الشركة" />
+      <input id="phoneInput" class="input" placeholder="رقم الجوال" />
+      <button class="primary" onclick="tryActivate()">دخول</button>
+      <div id="loginMessage" class="muted"></div>
+      <div class="muted" style="margin-top:8px">Développé par Mohamed Dah Agove</div>
+    </div>
+  </div>
+
+  <!-- WELCOME SCREEN -->
+  <div id="welcomeScreen" class="screen-center" style="display:none">
+    <div class="panel">
+      <h2 id="welcomeTitle">مرحبًا</h2>
+      <p id="welcomeSub" class="muted"></p>
+      <button class="primary" onclick="enterApp()">ابدأ الآن</button>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="app" style="display:none">
+    <header>
+      <div>
+        <div class="brand" id="brandText">تطبيق المحاسبة</div>
+        <div class="small" id="subText">نسخة محلية بسيطة</div>
+      </div>
+      <div class="user">
+        <div class="circle"><div id="empCount">0</div><div class="small" id="empLabel">الموظفين</div></div>
+        <div>
+          <select id="lang" onchange="switchLang(this.value)">
+            <option value="ar">العربية</option>
+            <option value="fr">Français</option>
+          </select>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="grid" id="mainGrid">
+        <div class="card" onclick="openModal('clients')"><div class="emoji">👥</div><div class="small" data-key="clients">الزبائن</div></div>
+        <div class="card" onclick="openModal('suppliers')"><div class="emoji">🔁</div><div class="small" data-key="suppliers">الموردين</div></div>
+        <div class="card" onclick="openModal('expense_income')"><div class="emoji">🧾</div><div class="small" data-key="expense_income">مصروف - إيراد</div></div>
+        <div class="card" onclick="openModal('banks')"><div class="emoji">🏦</div><div class="small" data-key="banks">البنوك</div></div>
+        <div class="card" onclick="openModal('products')"><div class="emoji">📦</div><div class="small" data-key="products">المنتجات - المخازن</div></div>
+        <div class="card" onclick="openModal('employees')"><div class="emoji">🙂</div><div class="small" data-key="employees">الموظفين</div></div>
+        <div class="card" onclick="openModal('reports')"><div class="emoji">📊</div><div class="small" data-key="reports">التقارير</div></div>
+        <div class="card" onclick="openModal('invoices')"><div class="emoji">🧾</div><div class="small" data-key="invoices">الفواتير</div></div>
+      </div>
+
+      <div class="copyright">© تطبيق المحاسبة<br><span style="color:#0b86c9;">Développé par Mohamed Dah Agove</span></div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBack" class="modal-back" onclick="closeModal(event)">
+    <div class="modal" id="modalContent" onclick="event.stopPropagation()"></div>
+  </div>
+
+<script>
+// --- Activation codes (from codes.pdf) ---
+const CODES = [
+"3RHQQ6L19G","YE06QWQDZK","SXWR8AZ400","CVRGWV14RH","PS7331GMVS","ZOZU2T3EQY","0CI9MQ8M60","RL5G5CDE2N","RV36G5V1ZQ","9X36TYPK4U",
+"5BSISA31S7","J61P5GHBC0","ZH5KD7UORW","IFQL9C8X8U","B2IDJAIZRS","XZ38R8MS80","IIL2Q6JRLF","GMTRQ1OSE6","8D6MLBDHLM","LN7HJIW79K",
+"PTJ55M4C5B","A2JKMULJWS","FPZEM12O5L","OLCRZ5BZ7Z","OBZ4A47L5B","MBGYFQ27VJ","N98A6BLXEF","5HDRCX2P1W","ZQAERL2CTF","VJ01RHNF6S",
+"EVET16D6U1","FL6U587BC9","U407KZ9U33","3N5FELRTW6","02GEWG403T","7WERZ0IG5Z","CPBSB0TNJ8","E2M7JCC6KQ","RCRPFRB4QM","G511CD4H16",
+"A6ANN9EDTQ","F4T37FHBF3","Q2VOMBB312","0V5UPW7N75","QMBGZM7SDE","TGNMD31359","Y2D9I558SB","6518GLQJK5","I157YXW35H","MG0P633520",
+"P0NUT3FV4S","E4OUPSF3FO","7L2WQVQDU7","HAZDYPM3XV","QKVDK2Q3VS","KFWO4YG9ME","ZIRTGTTQSO","ZOV9Z6GND7","8VNRS7ZHGT","GLUD956HCW",
+"LL3M9H1OXM","IASW44A86L","4JHT67DVMK","SAQFZKSAV9","G8TV063MC3","R51JX51RLI","O0OA8AHXWV","VKARP1IFX8","IRNEAMF2PM","JIEVTLWE68",
+"DKP6L83W3P","6OOQAEEJE5","7R2IXNAPW8","HAHTT6Y576","XVTZYYZZY4","RB581MR5R9","ZD33O6KMFR","70VFVRGBBB","KI9OFZTLL2","UJ469SJT7H",
+"7JLPWM4UK9","CXCDIEEATT","LXTBD4V6LV","1SH0VF52OY","JOJ6RUEFCH","LNA7XHK307","8KIL0OGTCQ","0JLVZS57EY","UO5F6JWED2","O3SGZIM7FO",
+"JHT3E2YJYX","CG29LU9X89","K9NVNPV6GP","LFVOHR3GA9","TQW5HRFF91","41YY8GTGCF","29SRJYW4QL","X39X7N4KHW","TRRB5NGWLE","UULPXEKH0M"
+];
+const FIRST_CODE = "3RHQQ6L19G";
+
+// --- Simple i18n (kept minimal) ---
+const i18n = {
+  ar: {
+    clients:'الزبائن', suppliers:'الموردين', expense_income:'مصروف - إيراد', banks:'البنوك', products:'المنتجات - المخازن', employees:'الموظفين', reports:'التقارير', invoices:'الفواتير', employeesLabel:'الموظفين', brand:'تطبيق المحاسبة', sub:'نسخة محلية بسيطة', buyFrom:'شراء من مورد', qty:'الكمية', price:'السعر', add:'إضافة', delete:'حذف', confirmDelete:'حذف؟', record:'تسجيل', createInvoice:'إنشاء فاتورة وتنزيل PDF', download:'تنزيل', daily:'تقرير يومي', monthly:'تقرير شهري', register:'تسجيل', clientsLabel:'الزبائن'
+  },
+  fr: {
+    clients:'Clients', suppliers:'Fournisseurs', expense_income:'Dépense - Revenu', banks:'Banques', products:'Produits - Stock', employees:'Employés', reports:'Rapports', invoices:'Factures', employeesLabel:'Employés', brand:'Application de comptabilité', sub:'Version locale', buyFrom:'Achat chez fournisseur', qty:'Quantité', price:'Prix', add:'Ajouter', delete:'Supprimer', confirmDelete:'Supprimer?', record:'Enregistrer', createInvoice:'Créer facture et télécharger PDF', download:'Télécharger', daily:'Rapport journalier', monthly:'Rapport mensuel', register:'Enregistrer', clientsLabel:'Clients'
+  }
+};
+let currentLang = 'ar';
+function switchLang(lang){currentLang = lang; document.documentElement.lang = (lang==='ar')? 'ar':'fr'; document.documentElement.dir = (lang==='ar')? 'rtl':'ltr';
+  document.getElementById('brandText').innerText = i18n[lang].brand;
+  document.getElementById('subText').innerText = i18n[lang].sub;
+  document.querySelectorAll('[data-key]').forEach(el=>{el.innerText = i18n[lang][el.getAttribute('data-key')] || el.innerText});
+  document.getElementById('empLabel').innerText = i18n[lang].employeesLabel;
+}
+
+// --- Storage and state ---
+const DB_KEY = 'acc_app_v2';
+const defaultState = {suppliers:[],clients:[],products:[],employees:[],banks:[],invoices:[],transactions:[]};
+let state = loadState(); updateUICounts();
+function loadState(){try{const raw=localStorage.getItem(DB_KEY);if(raw) return JSON.parse(raw)}catch(e){} localStorage.setItem(DB_KEY,JSON.stringify(defaultState));return JSON.parse(JSON.stringify(defaultState));}
+function saveState(){localStorage.setItem(DB_KEY,JSON.stringify(state));updateUICounts();}
+function updateUICounts(){document.getElementById('empCount').innerText = state.employees.length}
+
+// Modal system
+function openModal(name){const c=document.getElementById('modalContent'); if(name==='suppliers') c.innerHTML = suppliersHTML(); if(name==='products') c.innerHTML = productsHTML(); if(name==='employees') c.innerHTML = employeesHTML(); if(name==='expense_income') c.innerHTML = expenseHTML(); if(name==='invoices') c.innerHTML = invoicesHTML(); if(name==='reports') c.innerHTML = reportsHTML(); if(name==='clients') c.innerHTML = clientsHTML(); if(name==='banks') c.innerHTML = banksHTML(); document.getElementById('modalBack').style.display='flex';}
+function closeModal(e){document.getElementById('modalBack').style.display='none';}
+
+// Suppliers
+function suppliersHTML(){return `
+  <h3>${i18n[currentLang].suppliers}</h3>
+  <div class="row"><input id="supName" placeholder="${i18n[currentLang].suppliers}"><button onclick="addSupplier()">${i18n[currentLang].add}</button></div>
+  <table><tr><th>${i18n[currentLang].suppliers}</th><th>${i18n[currentLang].delete}</th></tr>${state.suppliers.map((s,i)=>`<tr><td>${s.name}</td><td><button class=btn-secondary onclick="deleteSupplier(${i})">${i18n[currentLang].delete}</button></td></tr>`).join('')}</table>
+`}
+function addSupplier(){const n=document.getElementById('supName').value.trim();if(!n) return alert('اكتب اسم');state.suppliers.push({name:n});saveState();openModal('suppliers')}
+function deleteSupplier(i){if(!confirm(i18n[currentLang].confirmDelete)) return;state.suppliers.splice(i,1);saveState();openModal('suppliers')}
+
+// Products (inventory)
+function productsHTML(){
+  return `
+    <h3>${i18n[currentLang].products}</h3>
+    <div class="row"><input id="pName" placeholder="اسم المنتج"><input id="pPrice" placeholder="${i18n[currentLang].price}"><input id="pCost" placeholder="سعر الشراء الافتراضي"><button onclick="addProduct()">${i18n[currentLang].add}</button></div>
+    <h4>قائمة</h4>
+    <table><tr><th>اسم</th><th>${i18n[currentLang].qty}</th><th>سعر البيع</th><th>سعر الشراء</th><th>إجراءات</th></tr>
+    ${state.products.map((p,i)=>`<tr><td>${p.name}</td><td>${p.qty}</td><td>${p.sellPrice}</td><td>${p.cost||''}</td><td>
+      <button class=btn-secondary onclick="promptEditProduct(${i})">تعديل</button>
+    </td></tr>`).join('')}
+    </table>
+    <hr>
+    <h4>${i18n[currentLang].buyFrom}</h4>
+    <div class="row">
+      <select id="buyProduct">${state.products.map((p,i)=>`<option value="${i}">${p.name} (متوفر: ${p.qty})</option>`)}</select>
+      <select id="buySupplier">${state.suppliers.map((s,i)=>`<option value="${i}">${s.name}</option>`)}</select>
+    </div>
+    <div class="row"><input id="buyQty" placeholder="${i18n[currentLang].qty}" type=number><input id="buyPrice" placeholder="${i18n[currentLang].price}" type=number><button onclick="buyFromSupplier()">${i18n[currentLang].record}</button></div>
+  `
+}
+function addProduct(){const name=document.getElementById('pName').value.trim();const sell=document.getElementById('pPrice').value||0;const cost=document.getElementById('pCost').value||0; if(!name) return alert('اكتب اسم'); state.products.push({name,qty:0,sellPrice:parseFloat(sell),cost:parseFloat(cost)});saveState();openModal('products')}
+function promptEditProduct(i){const p=state.products[i];const newSell=prompt('سعر البيع الجديد',p.sellPrice); if(newSell==null) return; p.sellPrice=parseFloat(newSell)||p.sellPrice; saveState(); openModal('products')}
+function buyFromSupplier(){const pi=document.getElementById('buyProduct').value; const si=document.getElementById('buySupplier').value; const qty=Number(document.getElementById('buyQty').value); const price=Number(document.getElementById('buyPrice').value);
+  if(pi===''||si===''||!qty||!price) return alert('املأ الحقول');
+  state.products[pi].qty += qty;
+  state.products[pi].cost = price;
+  state.transactions.push({type:'purchase',product:state.products[pi].name,qty,amount:qty*price,supplier:state.suppliers[si].name,date: new Date().toISOString()});
+  saveState(); openModal('products'); alert('تم تسجيل الشراء كمصروف')
+}
+
+// Employees
+function employeesHTML(){
+  return `
+    <h3>${i18n[currentLang].employees}</h3>
+    <div class="row"><input id="empName" placeholder="اسم الموظف"><input id="empSalary" placeholder="الراتب (شهريا)"><button onclick="addEmployee()">${i18n[currentLang].add}</button></div>
+    <table><tr><th>اسم</th><th>راتب</th><th>إجراء</th></tr>${state.employees.map((e,i)=>`<tr><td>${e.name}</td><td>${e.salary}</td><td><button class=btn-secondary onclick="paySalary(${i})">دفع راتب</button> <button class=btn-secondary onclick="deleteEmployee(${i})">${i18n[currentLang].delete}</button></td></tr>`).join('')}</table>
+  `
+}
+function addEmployee(){const n=document.getElementById('empName').value.trim();const s=Number(document.getElementById('empSalary').value); if(!n||!s) return alert('املأ'); state.employees.push({name:n,salary:s}); saveState(); openModal('employees')}
+function paySalary(i){if(!confirm('تسجيل دفع الراتب كمصروف؟')) return; const emp=state.employees[i]; state.transactions.push({type:'salary',employee:emp.name,amount:emp.salary,date:new Date().toISOString()}); saveState(); openModal('employees'); alert('تم تسجيل المصروف')}
+function deleteEmployee(i){if(!confirm(i18n[currentLang].confirmDelete)) return; state.employees.splice(i,1);saveState();openModal('employees')}
+
+// Expense / Income manual
+function expenseHTML(){
+  return `
+    <h3>${i18n[currentLang].expense_income}</h3>
+    <div><select id="trxType"><option value="expense">${i18n[currentLang].expense_income}</option><option value="income">${i18n[currentLang].invoices}</option></select></div>
+    <input id="trxDesc" placeholder="البيان"><input id="trxAmount" placeholder="المبلغ" type=number>
+    <div class="row"><button onclick="addTransaction()">${i18n[currentLang].record}</button><button class="btn-secondary" onclick="openModal('expense_income')">إلغاء</button></div>
+    <h4>التحويلات السابقة</h4>
+    <table><tr><th>النوع</th><th>البيان</th><th>المبلغ</th><th>التاريخ</th></tr>${state.transactions.slice().reverse().map(t=>`<tr><td>${t.type}</td><td>${t.product||t.employee||t.description||t.supplier||''}</td><td>${t.amount||''}</td><td>${(new Date(t.date)).toLocaleString()}</td></tr>`).join('')}</table>
+  `
+}
+function addTransaction(){const type=document.getElementById('trxType').value; const desc=document.getElementById('trxDesc').value||''; const amount=Number(document.getElementById('trxAmount').value); if(!amount) return alert('المبلغ مطلوب'); state.transactions.push({type:type==='expense'?'manual-expense':'manual-income',description:desc,amount,date:new Date().toISOString()}); saveState(); openModal('expense_income'); alert('تم التسجيل')}
+
+// Invoices (sales)
+function invoicesHTML(){
+  return `
+    <h3>${i18n[currentLang].invoices}</h3>
+    <div><input id="invClient" placeholder="اسم الزبون / Client"></div>
+    <div id="invItems">
+      <div class="row"><select class="invProd">${state.products.map((p,i)=>`<option value="${i}">${p.name} (متوفر: ${p.qty})</option>`)}</select><input class="invQty" placeholder="${i18n[currentLang].qty}" type=number value=1><button onclick="addInvItemRow()">+</button></div>
+    </div>
+    <div class="row"><button onclick="createInvoice()">${i18n[currentLang].createInvoice}</button><button class=btn-secondary onclick="openModal('invoices')">إلغاء</button></div>
+    <h4>الفواتير السابقة</h4>
+    <table><tr><th>رقم</th><th>${i18n[currentLang].clients}</th><th>المبلغ</th><th>${i18n[currentLang].download}</th></tr>${state.invoices.slice().reverse().map((inv,i)=>`<tr><td>${inv.id}</td><td>${inv.client}</td><td>${inv.total}</td><td><button onclick="downloadInvoice('${inv.id}')">${i18n[currentLang].download}</button></td></tr>`).join('')}</table>
+  `
+}
+function addInvItemRow(){const container=document.getElementById('invItems'); const selHtml=`<div class="row"><select class="invProd">${state.products.map((p,i)=>`<option value="${i}">${p.name} (متوفر: ${p.qty})</option>`)}</select><input class="invQty" placeholder="${i18n[currentLang].qty}" type=number value=1><button onclick="this.parentNode.remove()">-</button></div>`; container.insertAdjacentHTML('beforeend', selHtml)}
+async function createInvoice(){const client=document.getElementById('invClient').value||'زبون نقدي'; const rows = Array.from(document.querySelectorAll('#invItems .row')); let items=[]; let total=0; for(const r of rows){const prodIdx=r.querySelector('.invProd').value; const qty=Number(r.querySelector('.invQty').value); if(qty<=0) return alert('كمية غير صحيحة'); const p=state.products[prodIdx]; if(p.qty < qty) return alert('الكمية غير كافية: '+p.name); items.push({name:p.name,qty,price:p.sellPrice}); total += qty * p.sellPrice; }
+  items.forEach(it=>{const p = state.products.find(x=>x.name===it.name); p.qty -= it.qty});
+  const invId = 'INV-'+Date.now(); const inv={id:invId,client,items,total,date:new Date().toISOString()}; state.invoices.push(inv);
+  state.transactions.push({type:'sale',client,amount:total,items,date:inv.date});
+  saveState();
+  await renderAndDownloadInvoice(inv);
+  openModal('invoices');
+}
+
+async function renderAndDownloadInvoice(inv){
+  const act = JSON.parse(localStorage.getItem('activation')||'{}');
+  const company = act.company || '';
+  const phone = act.phone || '';
+  
+  // Create invoice element with A4 size
+  const el = document.createElement('div');
+  el.className = 'invoice-page';
+  
+  // Invoice content
+  el.innerHTML = `
+    <div class="invoice-header">
+      <div class="invoice-info">
+        <div class="invoice-id">رقم الفاتورة: ${inv.id}</div>
+        <div class="invoice-date">تاريخ: ${new Date(inv.date).toLocaleDateString()}</div>
+      </div>
+      <div class="company-info">
+        <h3>${company}</h3>
+        <div>${phone}</div>
+      </div>
+    </div>
+    
+    <div class="invoice-title">فاتورة مبيعات</div>
+    
+    <div class="invoice-details">
+      <div class="client-info">
+        <div class="client-title">الزبون</div>
+        <div>${inv.client}</div>
+      </div>
+      <div class="invoice-dates">
+        <div><strong>تاريخ الفاتورة</strong></div>
+        <div>${new Date(inv.date).toLocaleDateString()}</div>
+      </div>
+    </div>
+    
+    <table class="invoice-table">
+      <thead>
+        <tr>
+          <th>رقم</th>
+          <th>المنتج / الخدمة</th>
+          <th>الكمية</th>
+          <th>سعر الوحدة</th>
+          <th>الإجمالي</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${inv.items.map((item, i) => `
+          <tr>
+            <td>${i+1}</td>
+            <td>${item.name}</td>
+            <td>${item.qty}</td>
+            <td>${item.price.toFixed(2)}</td>
+            <td>${(item.qty * item.price).toFixed(2)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    
+    <div class="totals-section">
+      <div class="totals-row">
+        <div class="totals-label">الإجمالي:</div>
+        <div>${inv.total.toFixed(2)}</div>
+      </div>
+      <div class="currency-text">جميع المبالغ بالعملة المحلية: أوقية موريتانية (MRU)</div>
+    </div>
+    
+    <div class="signature-section">
+      <div class="signature-box">
+        <div>توقيع البائع:</div>
+        <div style="margin-top: 30px;">_________________________</div>
+      </div>
+      <div class="signature-box">
+        <div>توقيع الزبون:</div>
+        <div style="margin-top: 30px;">_________________________</div>
+      </div>
+    </div>
+    
+    <div class="footer">
+      شكرًا لعملكم! للاستفسار: ${phone}
+    </div>
+  `;
+  
+  document.body.appendChild(el);
+  
+  // Create PDF in A4 format
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4'
+  });
+
+  // Capture the invoice as an image
+  const canvas = await html2canvas(el, {scale: 2, useCORS: true});
+  const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+  // Add image to PDF
+  const imgWidth = 210; // A4 width in mm
+  const pageHeight = 295; // A4 height in mm
+  const imgHeight = canvas.height * imgWidth / canvas.width;
+  
+  let position = 0;
+  
+  pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+  
+  // For multi-page invoices
+  let heightLeft = imgHeight;
+  while (heightLeft > pageHeight) {
+    position = heightLeft - pageHeight;
+    pdf.addPage();
+    pdf.addImage(imgData, 'JPEG', 0, -position, imgWidth, imgHeight);
+    heightLeft -= pageHeight;
+  }
+
+  // Download
+  pdf.save(`${inv.id}.pdf`);
+  
+  // Cleanup
+  el.remove();
+}
+
+function downloadInvoice(id){const inv = state.invoices.find(i=>i.id===id); if(!inv) return alert('غير موجود'); renderAndDownloadInvoice(inv);}
+
+// Reports
+function reportsHTML(){
+  return `
+    <h3>${i18n[currentLang].reports}</h3>
+    <div class="row"><input id="rFrom" type=date><input id="rTo" type=date></div>
+    <div class="row"><button onclick="generateReport('daily')">${i18n[currentLang].daily}</button><button onclick="generateReport('monthly')">${i18n[currentLang].monthly}</button></div>
+    <div id="reportArea"></div>
+  `
+}
+function generateReport(mode){const from=document.getElementById('rFrom').value; const to=document.getElementById('rTo').value; let fromDate = from? new Date(from): new Date(0); let toDate = to? new Date(to): new Date(); toDate.setHours(23,59,59);
+  const list = state.transactions.filter(t=>{const d=new Date(t.date); return d>=fromDate && d<=toDate});
+  let expenses=0,incomes=0; list.forEach(t=>{ if(t.type==='sale' || t.type==='manual-income') incomes += t.amount || 0; else expenses += t.amount || 0; });
+  const profit = incomes - expenses;
+  document.getElementById('reportArea').innerHTML = `<h4>من ${fromDate.toLocaleDateString()} إلى ${toDate.toLocaleDateString()}</h4><p>إجمالي الإيرادات: ${incomes.toFixed(2)}</p><p>إجمالي المصروفات: ${expenses.toFixed(2)}</p><p>الأرباح: ${profit.toFixed(2)}</p>
+    <h5>تفصيل المعاملات</h5>
+    <table><tr><th>النوع</th><th>البيان</th><th>المبلغ</th><th>التاريخ</th></tr>${list.map(t=>`<tr><td>${t.type}</td><td>${t.product||t.supplier||t.employee||t.description||''}</td><td>${t.amount||''}</td><td>${new Date(t.date).toLocaleString()}</td></tr>`).join('')}</table>`
+}
+
+// Clients
+function clientsHTML(){
+  return `
+    <h3>${i18n[currentLang].clients}</h3>
+    <div class="row"><input id="clientName" placeholder="${i18n[currentLang].clients}"><button onclick="addClient()">${i18n[currentLang].add}</button></div>
+    <table><tr><th>اسم</th><th>إجراء</th></tr>${state.clients.map((c,i)=>`<tr><td>${c.name}</td><td><button class=btn-secondary onclick="deleteClient(${i})">${i18n[currentLang].delete}</button></td></tr>`).join('')}</table>
+  `
+}
+function addClient(){const n=document.getElementById('clientName').value.trim(); if(!n) return alert('اكتب اسم'); state.clients.push({name:n}); saveState(); openModal('clients')}
+function deleteClient(i){if(!confirm(i18n[currentLang].confirmDelete)) return; state.clients.splice(i,1); saveState(); openModal('clients')}
+
+// Banks
+function banksHTML(){
+  return `
+    <h3>${i18n[currentLang].banks}</h3>
+    <div class="row"><input id="bankName" placeholder="${i18n[currentLang].banks}"><button onclick="addBank()">${i18n[currentLang].add}</button></div>
+    <table><tr><th>اسم</th><th>إجراء</th></tr>${state.banks.map((b,i)=>`<tr><td>${b.name}</td><td><button class=btn-secondary onclick="deleteBank(${i})">${i18n[currentLang].delete}</button></td></tr>`).join('')}</table>
+  `
+}
+function addBank(){const n=document.getElementById('bankName').value.trim();if(!n) return alert('اكتب اسم'); state.banks.push({name:n}); saveState(); openModal('banks')}
+function deleteBank(i){if(!confirm(i18n[currentLang].confirmDelete)) return; state.banks.splice(i,1); saveState(); openModal('banks')}
+
+// init language
+switchLang(currentLang);
+
+// Activation flow: tryActivate, enterApp, loadActivation
+function tryActivate(){
+  const code = document.getElementById('codeInput').value.trim();
+  const company = document.getElementById('companyInput').value.trim();
+  const phone = document.getElementById('phoneInput').value.trim();
+  const msg = document.getElementById('loginMessage');
+  if(!code||!company||!phone){ msg.textContent = 'يرجى ملء جميع الحقول'; return; }
+  if(!CODES.includes(code)){ msg.textContent = 'رمز غير صالح'; return; }
+  // check if code is already used in another browser: we use localStorage activation record per browser,
+  // so by design it only works on this browser. If code used here we update company/phone.
+  const activation = {code,company,phone,start: (new Date()).toISOString()};
+  localStorage.setItem('activation', JSON.stringify(activation));
+  // show welcome
+  showWelcome(activation);
+}
+
+function loadActivation(){
+  const act = JSON.parse(localStorage.getItem('activation') || 'null');
+  if(!act) return false;
+  // if first code => check 7 days window
+  if(act.code === FIRST_CODE){
+    const start = new Date(act.start);
+    const now = new Date();
+    const days = Math.floor((now - start)/(1000*60*60*24));
+    if(days >= 7){ document.getElementById('loginMessage').textContent = 'انتهت النسخة التجريبية'; return false; }
+    document.getElementById('loginMessage').textContent = 'نسخة تجريبية: ' + (7 - days) + ' أيام متبقية';
+  }
+  showWelcome(act);
+  return true;
+}
+
+function showWelcome(act){
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('welcomeScreen').style.display = 'flex';
+  document.getElementById('welcomeTitle').textContent = 'مرحبًا، ' + (act.company || '');
+  document.getElementById('welcomeSub').textContent = (act.company || '') + ' — جاهز للانطلاق';
+}
+
+function enterApp(){
+  const act = JSON.parse(localStorage.getItem('activation')||'{}');
+  if(!act.code){ alert('لم يتم التفعيل'); document.getElementById('loginScreen').style.display='flex'; document.getElementById('welcomeScreen').style.display='none'; return; }
+  document.getElementById('welcomeScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  // show company in header
+  document.getElementById('companyInfo')?.remove?.();
+  const info = document.createElement('div');
+  info.id = 'companyInfo';
+  info.className = 'small';
+  info.textContent = (act.company || '') + ' — ☎️ ' + (act.phone || '');
+  document.querySelector('header > div').appendChild(info);
+}
+
+// on load try activation
+window.addEventListener('load', function(){ if(!loadActivation()) { document.getElementById('loginScreen').style.display='flex'; } else { /* welcome shown by loadActivation */ } });
+
+</script>
+</body>
+</html>
